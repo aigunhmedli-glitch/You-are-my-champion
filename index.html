@@ -1,0 +1,469 @@
+<!DOCTYPE html>
+<html lang="az">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Interactive Story</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      background-color: #030806;
+      color: #ffffff;
+      font-family: 'Georgia', 'Times New Roman', serif;
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      overflow-x: hidden;
+      position: relative;
+    }
+
+    /* Arxa fonda Argentina Bayrağı (3 zolaqlı və ortasında Günəş simvolu) */
+    .bg-flag {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background: linear-gradient(
+        180deg, 
+        #3a75c4 0%, 
+        #3a75c4 33.33%, 
+        #ffffff 33.33%, 
+        #ffffff 66.66%, 
+        #3a75c4 66.66%, 
+        #3a75c4 100%
+      );
+      opacity: 0.18;
+      z-index: 1;
+      pointer-events: none;
+    }
+
+    /* Argentina Günəşi (Sol de Mayo) effekti */
+    .bg-flag::after {
+      content: "☀️";
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      font-size: 140px;
+      opacity: 0.35;
+      filter: drop-shadow(0 0 20px #f6b40e);
+    }
+
+    /* Yanıb-sönən ulduzlar animasiyası */
+    .stars-container {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 2;
+      pointer-events: none;
+    }
+
+    .star {
+      position: absolute;
+      background-color: #4eff8c;
+      border-radius: 50%;
+      box-shadow: 0 0 8px #4eff8c, 0 0 12px #20c997;
+      animation: twinkle var(--duration) infinite ease-in-out;
+      opacity: var(--base-opacity);
+    }
+
+    @keyframes twinkle {
+      0%, 100% {
+        opacity: 0.1;
+        transform: scale(0.8);
+      }
+      50% {
+        opacity: 1;
+        transform: scale(1.3);
+        box-shadow: 0 0 15px #4eff8c, 0 0 25px #4eff8c;
+      }
+    }
+
+    /* Əsas Məzmun Konteyneri */
+    .container {
+      position: relative;
+      z-index: 10;
+      width: 100%;
+      max-width: 520px;
+      padding: 20px;
+    }
+
+    /* Şüşə/Neon Kart stili */
+    .card {
+      display: none;
+      background: rgba(8, 25, 18, 0.75);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border: 1.5px solid rgba(78, 255, 140, 0.4);
+      border-radius: 24px;
+      padding: 40px 30px;
+      text-align: center;
+      box-shadow: 0 0 30px rgba(40, 167, 69, 0.15), inset 0 0 15px rgba(78, 255, 140, 0.1);
+      animation: fadeIn 0.8s ease-in-out;
+    }
+
+    .card.active {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(15px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* Yaşıl Ürək İkonu */
+    .heart-icon {
+      width: 45px;
+      height: 45px;
+      margin-bottom: 25px;
+      filter: drop-shadow(0 0 8px #4eff8c);
+    }
+
+    .broken-heart {
+      stroke: #4eff8c;
+      fill: none;
+      stroke-width: 2;
+    }
+
+    /* Mətnlər */
+    h1 {
+      font-size: 1.6rem;
+      font-weight: 400;
+      color: #e0ffe8;
+      margin-bottom: 8px;
+    }
+
+    p.subtext {
+      font-size: 1.1rem;
+      font-style: italic;
+      color: #8ceca6;
+      margin-bottom: 20px;
+    }
+
+    .text-block {
+      margin-bottom: 16px;
+    }
+
+    .text-block p.main {
+      font-size: 1.25rem;
+      color: #ffffff;
+    }
+
+    .text-block p.sub {
+      font-size: 1rem;
+      font-style: italic;
+      color: #8ceca6;
+    }
+
+    .list-item {
+      display: flex;
+      align-items: center;
+      gap: 15px;
+      text-align: left;
+      margin-bottom: 20px;
+      width: 100%;
+      max-width: 320px;
+    }
+
+    .list-icon {
+      width: 28px;
+      height: 28px;
+      stroke: #4eff8c;
+      fill: none;
+      stroke-width: 1.5;
+      flex-shrink: 0;
+    }
+
+    /* Continue Düyməsi */
+    .btn-continue {
+      margin-top: 25px;
+      background: rgba(12, 45, 30, 0.8);
+      border: 1.5px solid #4eff8c;
+      color: #ffffff;
+      padding: 12px 28px;
+      border-radius: 30px;
+      font-size: 1.05rem;
+      font-family: inherit;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      box-shadow: 0 0 15px rgba(78, 255, 140, 0.2);
+      transition: all 0.3s ease;
+    }
+
+    .btn-continue:hover {
+      background: #4eff8c;
+      color: #030806;
+      box-shadow: 0 0 25px rgba(78, 255, 140, 0.6);
+    }
+
+    .btn-continue svg {
+      width: 16px;
+      height: 16px;
+      fill: currentColor;
+    }
+
+    /* 1-ci səhifə nöqtələri */
+    .dots {
+      display: flex;
+      gap: 8px;
+      margin-top: 30px;
+    }
+
+    .dot {
+      width: 8px;
+      height: 8px;
+      background-color: #4eff8c;
+      border-radius: 50%;
+      opacity: 0.5;
+    }
+
+    .dot.active-dot {
+      opacity: 1;
+      box-shadow: 0 0 8px #4eff8c;
+    }
+
+    /* Floating Hearts for Screen 4 */
+    .floating-hearts {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 3;
+      display: none;
+    }
+
+    .floating-hearts.active {
+      display: block;
+    }
+
+    .f-heart {
+      position: absolute;
+      color: #4eff8c;
+      opacity: 0.6;
+      filter: drop-shadow(0 0 10px #4eff8c);
+      animation: floatHeart 4s infinite ease-in-out;
+    }
+
+    @keyframes floatHeart {
+      0%, 100% { transform: translateY(0) scale(1); }
+      50% { transform: translateY(-15px) scale(1.1); }
+    }
+  </style>
+</head>
+<body>
+
+  <div class="bg-flag"></div>
+  <div class="stars-container" id="starsContainer"></div>
+
+  <!-- 4-cü səhifədə uçan yaşıl ürəklər -->
+  <div class="floating-hearts" id="floatingHearts"></div>
+
+  <div class="container">
+
+    <!-- EKRAN 1 -->
+    <div class="card active" id="screen1">
+      <svg class="heart-icon" viewBox="0 0 24 24">
+        <path class="broken-heart" d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/>
+        <path stroke="#4eff8c" stroke-width="1.5" d="M12 5l-2 5 4 4-3 6"/>
+      </svg>
+      <h1>Sometimes...</h1>
+      <p class="subtext">a dream disappears.</p>
+
+      <button class="btn-continue" onclick="nextScreen(2)">
+        Continue / Continuar 
+        <svg viewBox="0 0 24 24"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg>
+      </button>
+
+      <div class="dots">
+        <div class="dot active-dot"></div>
+        <div class="dot"></div>
+        <div class="dot"></div>
+      </div>
+    </div>
+
+    <!-- EKRAN 2 -->
+    <div class="card" id="screen2">
+      <svg class="heart-icon" viewBox="0 0 24 24">
+        <path class="broken-heart" fill="none" d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/>
+      </svg>
+      
+      <div class="text-block">
+        <p class="main">I know you are sad.</p>
+        <p class="sub">Sé que estás triste.</p>
+      </div>
+      <div class="text-block">
+        <p class="main">Argentina lost.</p>
+        <p class="sub">Argentina perdió.</p>
+      </div>
+      <div class="text-block">
+        <p class="main">It is okay.</p>
+        <p class="sub">Está bien.</p>
+      </div>
+      <div class="text-block">
+        <p class="main">A team can lose.</p>
+        <p class="sub">Un equipo puede perder.</p>
+      </div>
+      <div class="text-block">
+        <p class="main">But you are still amazing.</p>
+        <p class="sub">Pero tú sigues siendo increíble.</p>
+      </div>
+
+      <button class="btn-continue" onclick="nextScreen(3)">
+        Continue / Continuar 
+        <svg viewBox="0 0 24 24"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg>
+      </button>
+    </div>
+
+    <!-- EKRAN 3 -->
+    <div class="card" id="screen3">
+      <svg class="heart-icon" viewBox="0 0 24 24">
+        <path class="broken-heart" fill="none" d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/>
+      </svg>
+
+      <div class="list-item">
+        <svg class="list-icon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M8 15s1.5 2 4 2 4-2 4-2"/><line x1="9" y1="9" x2="9.01" y2="9"/><line x1="15" y1="9" x2="15.01" y2="9"/></svg>
+        <div>
+          <p class="main">I like your smile.</p>
+          <p class="sub">Me gusta tu sonrisa.</p>
+        </div>
+      </div>
+
+      <div class="list-item">
+        <svg class="list-icon" viewBox="0 0 24 24"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg>
+        <div>
+          <p class="main">I like your heart.</p>
+          <p class="sub">Me gusta tu corazón.</p>
+        </div>
+      </div>
+
+      <div class="list-item">
+        <svg class="list-icon" viewBox="0 0 24 24"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+        <div>
+          <p class="main">I like every day with you.</p>
+          <p class="sub">Me gusta cada día contigo.</p>
+        </div>
+      </div>
+
+      <button class="btn-continue" onclick="nextScreen(4)">
+        Continue / Continuar 
+        <svg viewBox="0 0 24 24"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg>
+      </button>
+    </div>
+
+    <!-- EKRAN 4 -->
+    <div class="card" id="screen4">
+      <h1 style="font-size: 2.1rem; margin-bottom: 5px;">You are my champion.</h1>
+      <p class="subtext" style="font-size: 1.3rem; margin-bottom: 30px;">Tú eres mi campeón.</p>
+
+      <svg class="heart-icon" viewBox="0 0 24 24" style="width: 25px; height: 25px; margin-bottom: 20px;">
+        <path class="broken-heart" fill="#4eff8c" d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/>
+      </svg>
+
+      <div class="text-block">
+        <p class="main">No matter the score.</p>
+        <p class="main">No matter the time.</p>
+        <p class="main" style="font-weight: bold; margin-top: 5px;">You will always be</p>
+        <p class="main" style="font-weight: bold;">my number one.</p>
+      </div>
+
+      <div class="text-block" style="margin-top: 15px;">
+        <p class="sub">No importa el resultado.</p>
+        <p class="sub">No importa el tiempo.</p>
+        <p class="sub">Tú siempre serás</p>
+        <p class="sub">mi número uno.</p>
+      </div>
+    </div>
+
+  </div>
+
+  <script>
+    // Parlayan ulduzlar yaradan funksiya
+    function createStars() {
+      const container = document.getElementById('starsContainer');
+      const starCount = 70;
+
+      for (let i = 0; i < starCount; i++) {
+        const star = document.createElement('div');
+        star.classList.add('star');
+        
+        const size = Math.random() * 3 + 1;
+        const top = Math.random() * 100;
+        const left = Math.random() * 100;
+        const duration = Math.random() * 3 + 1.5;
+        const delay = Math.random() * 3;
+
+        star.style.width = `${size}px`;
+        star.style.height = `${size}px`;
+        star.style.top = `${top}%`;
+        star.style.left = `${left}%`;
+        star.style.setProperty('--duration', `${duration}s`);
+        star.style.animationDelay = `${delay}s`;
+
+        container.appendChild(star);
+      }
+    }
+
+    // Ekranlar arası keçid
+    function nextScreen(screenNumber) {
+      document.querySelectorAll('.card').forEach(card => {
+        card.classList.remove('active');
+      });
+
+      const nextCard = document.getElementById(`screen${screenNumber}`);
+      if (nextCard) {
+        nextCard.classList.add('active');
+      }
+
+      if (screenNumber === 4) {
+        document.getElementById('floatingHearts').classList.add('active');
+        createFloatingHearts();
+      }
+    }
+
+    // 4-cü ekran üçün uçan yaşıl ürəklər
+    function createFloatingHearts() {
+      const container = document.getElementById('floatingHearts');
+      container.innerHTML = '';
+      const heartPositions = [
+        {top: '10%', left: '10%', size: '30px'},
+        {top: '15%', left: '80%', size: '45px'},
+        {top: '40%', left: '5%', size: '35px'},
+        {top: '50%', left: '88%', size: '50px'},
+        {top: '80%', left: '12%', size: '40px'},
+        {top: '85%', left: '82%', size: '30px'},
+        {top: '25%', left: '20%', size: '20px'},
+        {top: '70%', left: '25%', size: '25px'},
+      ];
+
+      heartPositions.forEach((pos, idx) => {
+        const h = document.createElement('div');
+        h.classList.add('f-heart');
+        h.innerHTML = '♥';
+        h.style.top = pos.top;
+        h.style.left = pos.left;
+        h.style.fontSize = pos.size;
+        h.style.animationDelay = `${idx * 0.4}s`;
+        container.appendChild(h);
+      });
+    }
+
+    window.onload = createStars;
+  </script>
+</body>
+</html>
